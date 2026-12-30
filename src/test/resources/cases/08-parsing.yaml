@@ -1,0 +1,77 @@
+# Reading a quantity from a text, in the format of the reference test suite for DJUnits and its ports.
+# The files 01 to 07 of that suite are not made yet: this one is number 8, so it can move there later.
+#
+# A unit has a neutral name: the quantity, and the English name of the unit with underscores.
+# The computer can be set to any language: the answer is always the same.
+#
+# op parse:        input is a text, quantity is what it should be. expect has the number and the unit
+# op parse_header: input is the header of a column. expect has its name, and the unit as it is in the text
+# errors:          NOT_A_NUMBER, MISSING_UNIT, UNKNOWN_UNIT, BELOW_ABSOLUTE_ZERO
+
+# The number
+- { id: parse.number.decimal, op: parse, input: "2.54 cm", quantity: Length, expect: { value: 2.54, unit: Length.centimeter } }
+- { id: parse.number.no_space, op: parse, input: "2.54cm", quantity: Length, expect: { value: 2.54, unit: Length.centimeter } }
+- { id: parse.number.spaces, op: parse, input: "  90   km/h ", quantity: Speed, expect: { value: 90, unit: Speed.kilometer_per_hour } }
+- { id: parse.number.three_decimals, op: parse, input: "1.500 km", quantity: Length, expect: { value: 1.5, unit: Length.kilometer } }
+- { id: parse.number.negative, op: parse, input: "-94 cm", quantity: Length, expect: { value: -94, unit: Length.centimeter } }
+- { id: parse.number.real_minus, op: parse, input: "−94 cm", quantity: Length, expect: { value: -94, unit: Length.centimeter } }
+- { id: parse.number.plus, op: parse, input: "+3 m", quantity: Length, expect: { value: 3, unit: Length.meter } }
+- { id: parse.number.power, op: parse, input: "1.989e30 kg", quantity: Mass, expect: { value: 1.989e+30, unit: Mass.kilogram } }
+- { id: parse.number.power_and_ev, op: parse, input: "3eV", quantity: Energy, expect: { value: 3, unit: Energy.electronvolt } }
+- { id: parse.number.starts_with_dot, op: parse, input: ".5 L", quantity: Volume, expect: { value: 0.5, unit: Volume.liter } }
+- { id: parse.number.no_unit_needed, op: parse, input: "0.35", quantity: Dimensionless, expect: { value: 0.35, unit: Dimensionless.unitless } }
+- { id: parse.number.comma, op: parse, input: "2,54 cm", quantity: Length, expect: { error: NOT_A_NUMBER } }
+- { id: parse.number.thousands, op: parse, input: "1,500 m", quantity: Length, expect: { error: NOT_A_NUMBER } }
+- { id: parse.number.none, op: parse, input: "cm", quantity: Length, expect: { error: NOT_A_NUMBER } }
+- { id: parse.number.empty, op: parse, input: "", quantity: Length, expect: { error: NOT_A_NUMBER } }
+- { id: parse.number.nan, op: parse, input: "NaN m", quantity: Length, expect: { error: NOT_A_NUMBER } }
+- { id: parse.number.too_large, op: parse, input: "1e999 m", quantity: Length, expect: { error: NOT_A_NUMBER } }
+
+# The unit, in the ways that data files write it
+- { id: parse.unit.square, op: parse, input: "3 km²", quantity: Area, expect: { value: 3, unit: Area.square_kilometer } }
+- { id: parse.unit.square_caret, op: parse, input: "3 km^2", quantity: Area, expect: { value: 3, unit: Area.square_kilometer } }
+- { id: parse.unit.square_stars, op: parse, input: "3 km**2", quantity: Area, expect: { value: 3, unit: Area.square_kilometer } }
+- { id: parse.unit.negative_power, op: parse, input: "7.5 m s-1", quantity: Speed, expect: { value: 7.5, unit: Speed.meter_per_second } }
+- { id: parse.unit.negative_power_stars, op: parse, input: "7.5 m s**-1", quantity: Speed, expect: { value: 7.5, unit: Speed.meter_per_second } }
+- { id: parse.unit.negative_power_small, op: parse, input: "9.81 m·s⁻²", quantity: Acceleration, expect: { value: 9.81, unit: Acceleration.meter_per_second_squared } }
+- { id: parse.unit.negative_power_three, op: parse, input: "1.2 kg m-3", quantity: Density, expect: { value: 1.2, unit: Density.kilogram_per_cubic_meter } }
+- { id: parse.unit.micro_sign, op: parse, input: "5 µm", quantity: Length, expect: { value: 5, unit: Length.micrometer } }
+- { id: parse.unit.greek_mu, op: parse, input: "5 μm", quantity: Length, expect: { value: 5, unit: Length.micrometer } }
+- { id: parse.unit.ohm_sign, op: parse, input: "2 kΩ", quantity: ElectricalResistance, expect: { value: 2, unit: ElectricalResistance.kiloohm } }
+- { id: parse.unit.greek_omega, op: parse, input: "2 kΩ", quantity: ElectricalResistance, expect: { value: 2, unit: ElectricalResistance.kiloohm } }
+- { id: parse.unit.full_name, op: parse, input: "3 meter", quantity: Length, expect: { value: 3, unit: Length.meter } }
+- { id: parse.unit.full_name_plural, op: parse, input: "35 Knots", quantity: Speed, expect: { value: 35, unit: Speed.knot } }
+- { id: parse.unit.full_name_per, op: parse, input: "90 kilometers per hour", quantity: Speed, expect: { value: 90, unit: Speed.kilometer_per_hour } }
+- { id: parse.unit.full_name_square, op: parse, input: "3 square kilometers", quantity: Area, expect: { value: 3, unit: Area.square_kilometer } }
+- { id: parse.unit.mph, op: parse, input: "60 mph", quantity: Speed, expect: { value: 60, unit: Speed.mile_per_hour } }
+- { id: parse.unit.feet, op: parse, input: "6 feet", quantity: Length, expect: { value: 6, unit: Length.foot } }
+- { id: parse.unit.small_l, op: parse, input: "2 l", quantity: Volume, expect: { value: 2, unit: Volume.liter } }
+- { id: parse.unit.milliliter, op: parse, input: "250 mL", quantity: Volume, expect: { value: 250, unit: Volume.cubic_centimeter } }
+- { id: parse.unit.brackets, op: parse, input: "5 gal(US)", quantity: Volume, expect: { value: 5, unit: Volume.gallon_US } }
+- { id: parse.unit.milliwatt, op: parse, input: "5 mW", quantity: Power, expect: { value: 5, unit: Power.milliwatt } }
+- { id: parse.unit.megawatt, op: parse, input: "5 MW", quantity: Power, expect: { value: 5, unit: Power.megawatt } }
+- { id: parse.unit.missing, op: parse, input: "3", quantity: Length, expect: { error: MISSING_UNIT } }
+- { id: parse.unit.capitals, op: parse, input: "3 KM", quantity: Length, expect: { error: UNKNOWN_UNIT } }
+- { id: parse.unit.other_quantity, op: parse, input: "3 kg", quantity: Length, expect: { error: UNKNOWN_UNIT } }
+- { id: parse.unit.other_language, op: parse, input: "90 km/u", quantity: Speed, expect: { error: UNKNOWN_UNIT } }
+- { id: parse.unit.two_numbers, op: parse, input: "1 500 m", quantity: Length, expect: { error: UNKNOWN_UNIT } }
+
+# Temperatures, which count from the zero of their unit. Kelvin is what they are from the absolute zero
+- { id: parse.temperature.celsius, op: parse, input: "20 °C", quantity: Temperature, expect: { value: 20, unit: Temperature.degree_celsius, kelvin: 293.15 } }
+- { id: parse.temperature.celsius_text, op: parse, input: "20 degC", quantity: Temperature, expect: { value: 20, unit: Temperature.degree_celsius, kelvin: 293.15 } }
+- { id: parse.temperature.celsius_name, op: parse, input: "20 degrees Celsius", quantity: Temperature, expect: { value: 20, unit: Temperature.degree_celsius, kelvin: 293.15 } }
+- { id: parse.temperature.one_sign, op: parse, input: "20 ℃", quantity: Temperature, expect: { value: 20, unit: Temperature.degree_celsius, kelvin: 293.15 } }
+- { id: parse.temperature.fahrenheit, op: parse, input: "32 °F", quantity: Temperature, expect: { value: 32, unit: Temperature.degree_fahrenheit, kelvin: 273.15 } }
+- { id: parse.temperature.kelvin, op: parse, input: "293.15 K", quantity: Temperature, expect: { value: 293.15, unit: Temperature.kelvin, kelvin: 293.15 } }
+- { id: parse.temperature.millikelvin, op: parse, input: "15 mK", quantity: Temperature, expect: { value: 15, unit: Temperature.millikelvin, kelvin: 0.015 } }
+- { id: parse.temperature.too_cold, op: parse, input: "-300 °C", quantity: Temperature, expect: { error: BELOW_ABSOLUTE_ZERO } }
+- { id: parse.temperature.difference, op: parse, input: "9 °F", quantity: TemperatureDifference, expect: { value: 9, unit: Temperature.degree_fahrenheit, kelvin: 5 } }
+
+# The header of a column
+- { id: header.square, op: parse_header, input: "temp [degC]", expect: { name: temp, unit: degC } }
+- { id: header.round, op: parse_header, input: "wind (m/s)", expect: { name: wind, unit: m/s } }
+- { id: header.no_space, op: parse_header, input: "depth[m]", expect: { name: depth, unit: m } }
+- { id: header.none, op: parse_header, input: " year ", expect: { name: year, unit: "" } }
+- { id: header.brackets_in_name, op: parse_header, input: "wind (100 m) [m/s]", expect: { name: "wind (100 m)", unit: m/s } }
+- { id: header.brackets_in_unit, op: parse_header, input: "fuel (gal(US))", expect: { name: fuel, unit: gal(US) } }
+- { id: header.byte_order_mark, op: parse_header, input: "\uFEFFtemp [degC]", expect: { name: temp, unit: degC } }
