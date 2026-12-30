@@ -138,7 +138,9 @@ public class QuantityTextTest {
     @Test
     public void testMessages() {
         assertEquals("\"KM\" is not a unit of Length that JQuanta knows. Do you mean km?", message("3 KM"));
-        assertEquals("\"kg\" is not a unit of Length that JQuanta knows.", message("3 kg"));
+        assertEquals("\"kg\" is a unit of Mass, and not of Length.", message("3 kg"));
+        assertEquals("\"C\" is not a unit of Temperature that JQuanta knows. Do you mean degC?",
+                assertThrows(IllegalArgumentException.class, () -> QuantityText.readTemperature("3 C")).getMessage());
         assertEquals("There is no unit. A Length needs one, such as m.", message("3"));
         assertEquals("There is a comma in the number of \"2,54 cm\". Use a dot for decimals, and nothing for thousands: "
                 + "2.54 or 1500.", message("2,54 cm"));

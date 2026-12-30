@@ -1,5 +1,6 @@
 package jquanta.units;
 
+import org.djunits.quantity.TemperatureDifference;
 import org.djunits.quantity.def.Quantity;
 import org.djunits.unit.UnitInterface;
 import org.djunits.unit.Unitless;
@@ -22,6 +23,7 @@ final class UnitNames {
     /// Names in data files that don't follow from the names in DJUnits.
     private static final Map<String, String> OTHER_NAMES = Map.ofEntries(
             Map.entry("Length.feet", "ft"), Map.entry("Length.inches", "in"),
+            Map.entry("Length.'", "ft"), Map.entry("Length.\"", "in"),
             Map.entry("Speed.mph", "mi/h"), Map.entry("Speed.kph", "km/h"), Map.entry("Speed.kn", "kt"),
             Map.entry("Speed.kts", "kt"),
             Map.entry("Duration.d", "day"), Map.entry("Duration.hr", "h"), Map.entry("Duration.sec", "s"),
@@ -34,24 +36,38 @@ final class UnitNames {
     }
 
     static <Q extends Quantity<Q>> UnitInterface<Q> find(String text, Class<Q> type) {
-        Class<?> unitClass = unitClass(type);
-        // The name of the class, such as Length.Unit, without its last part. DJUnits also uses it as the key
-        String quantity = Units.unitClassName(unitClass).replaceFirst("\\.Unit$", "");
-        Collection<UnitInterface<?>> units = Units.registeredUnits().get(quantity).values();
         String name = text.strip();
-        if (name.isEmpty() && !Unitless.class.equals(unitClass)) {
+        if (name.isEmpty() && !Unitless.class.equals(example(type).getDisplayUnit().getClass())) {
             throw new IllegalArgumentException("There is no unit. A " + type.getSimpleName() + " needs one, such as "
                     + example(type).getDisplayUnit().getStoredTextualAbbreviation() + ".");
         }
-        String simple = simple(name);
-        String other = OTHER_NAMES.getOrDefault(quantity + "." + simple, simple);
-        // Every unit of this map belongs to Q, because the map has one entry for each quantity
+        // Every unit that search finds belongs to Q, because DJUnits has one list for each quantity
         @SuppressWarnings("unchecked")
-        UnitInterface<Q> unit = (UnitInterface<Q>) first(units, name, UnitNames::hasExactName)
-                .or(() -> first(units, other, UnitNames::hasShortName))
-                .or(() -> first(units, name, UnitNames::hasFullName))
-                .orElseThrow(() -> unknown(name, type, first(units, other, UnitNames::hasOtherCapitals)));
+        UnitInterface<Q> unit = (UnitInterface<Q>) search(name, type).orElseThrow(() -> unknown(name, type));
         return unit;
+    }
+
+    private static Optional<UnitInterface<?>> search(String name, Class<? extends Quantity<?>> type) {
+        Collection<UnitInterface<?>> units = units(type);
+        String other = otherName(name, type);
+        return first(units, name, UnitNames::hasExactName).or(() -> first(units, other, UnitNames::hasShortName))
+                .or(() -> first(units, name, UnitNames::hasFullName));
+    }
+
+    private static Collection<UnitInterface<?>> units(Class<? extends Quantity<?>> type) {
+        // First the key: that also makes DJUnits register the units of this type
+        String key = key(type);
+        return Units.registeredUnits().get(key).values();
+    }
+
+    private static String otherName(String name, Class<? extends Quantity<?>> type) {
+        String simple = simple(name);
+        return OTHER_NAMES.getOrDefault(key(type) + "." + simple, simple);
+    }
+
+    /// The name of the class, such as Length.Unit, without its last part. DJUnits also uses it as the key.
+    private static String key(Class<? extends Quantity<?>> type) {
+        return Units.unitClassName(example(type).getDisplayUnit().getClass()).replaceFirst("\\.Unit$", "");
     }
 
     private static Optional<UnitInterface<?>> first(Collection<UnitInterface<?>> units, String name,
@@ -82,9 +98,23 @@ final class UnitNames {
         return name.toLowerCase(Locale.ROOT).replaceAll("s\\b", "");
     }
 
-    private static IllegalArgumentException unknown(String name, Class<?> type, Optional<UnitInterface<?>> almost) {
-        return new IllegalArgumentException("\"" + name + "\" is not a unit of " + type.getSimpleName() + " that JQuanta knows."
-                + almost.map(unit -> " Do you mean " + unit.getStoredTextualAbbreviation() + "?").orElse(""));
+    private static IllegalArgumentException unknown(String name, Class<? extends Quantity<?>> type) {
+        boolean temperature = type == TemperatureDifference.class;
+        String wanted = shown(type);
+        String message = first(units(type), otherName(name, type), UnitNames::hasOtherCapitals)
+                // C is a coulomb and F is a farad, but in the header of a file they are often degrees
+                .or(() -> temperature ? first(units(type), "deg" + name, UnitNames::hasOtherCapitals) : Optional.empty())
+                .map(unit -> "is not a unit of " + wanted + " that JQuanta knows. Do you mean "
+                        + unit.getStoredTextualAbbreviation() + "?")
+                .or(() -> Kinds.KNOWN.stream().filter(kind -> search(name, kind).isPresent()).findFirst()
+                        .map(kind -> "is a unit of " + shown(kind) + ", and not of " + wanted + "."))
+                .orElse("is not a unit of " + wanted + " that JQuanta knows.");
+        return new IllegalArgumentException("\"" + name + "\" " + message);
+    }
+
+    /// Everybody says temperature, also if DJUnits wants to know that it is a difference.
+    private static String shown(Class<?> type) {
+        return type == TemperatureDifference.class ? "Temperature" : type.getSimpleName();
     }
 
     /// The same text for all ways to write a unit: km², km^2 and km**2 become km2, and m s-1 becomes m/s.
@@ -112,12 +142,8 @@ final class UnitNames {
         return top + bottom;
     }
 
-    private static Class<?> unitClass(Class<? extends Quantity<?>> type) {
-        return example(type).getDisplayUnit().getClass();
-    }
-
     /// Every quantity of DJUnits has a constant ZERO. Reading it also makes sure that all its units are registered.
-    private static Quantity<?> example(Class<? extends Quantity<?>> type) {
+    static Quantity<?> example(Class<? extends Quantity<?>> type) {
         try {
             return (Quantity<?>) type.getField("ZERO").get(null);
         } catch (ReflectiveOperationException e) {

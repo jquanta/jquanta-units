@@ -27,14 +27,14 @@ public class ColumnTest {
     @Test
     public void testMessages() {
         Column wind = Column.of("wind (m/s)");
-        assertEquals("Column \"wind\": \"m/s\" is not a unit of Length that JQuanta knows.",
+        assertEquals("Column \"wind\": \"m/s\" is a unit of Speed, and not of Length.",
                 message(() -> wind.read("7.5", Length.class)));
         assertEquals("Column \"wind\": \"\" doesn't start with a number.", message(() -> wind.read("", Speed.class)));
         assertEquals("Column \"wind\": \"7.5 km/h\" is not only a number.",
                 message(() -> wind.read("7.5 km/h", Speed.class)));
         assertEquals("Column \"year\": There is no unit. A Length needs one, such as m.",
                 message(() -> Column.of("year").read("1953", Length.class)));
-        assertEquals("Column \"wind\": \"m/s\" is not a unit of TemperatureDifference that JQuanta knows.",
+        assertEquals("Column \"wind\": \"m/s\" is a unit of Speed, and not of Temperature.",
                 message(() -> wind.readTemperature("7.5")));
     }
 
