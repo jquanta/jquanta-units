@@ -2,6 +2,10 @@
 
 Every version of JQuanta Units, newest first. The version on top, with "Not released yet", is the one that is being made: add a line there for every change that you notice when you use it.
 
+## 0.3.0
+
+Not released yet.
+
 ## 0.2.0 (30 December 2026)
 
 Two units together, hints when the units are wrong, and a bridge to the Java standard for units.
