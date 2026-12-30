@@ -2,9 +2,7 @@
 
 Every version of JQuanta Units, newest first. The version on top, with "Not released yet", is the one that is being made: add a line there for every change that you notice when you use it.
 
-## 0.2.0
-
-Not released yet.
+## 0.2.0 (30 December 2026)
 
 Two units together, hints when the units are wrong, and a bridge to the Java standard for units.
 
@@ -20,9 +18,7 @@ Two units together, hints when the units are wrong, and a bridge to the Java sta
 - The error for a unit of another quantity says what it is: "kg" is a unit of Mass, and not of Length. For a temperature in C, it asks if you mean degC.
 - The signs ' and " are feet and inches, if you read a `Length`.
 
-## 0.1.0
-
-Not released yet.
+## 0.1.0 (30 December 2026)
 
 The first version: quantities as text, and the units in a data file.
 

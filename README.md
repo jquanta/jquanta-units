@@ -142,7 +142,7 @@ Length same = Jsr385.fromStandard(height, Length.class);
 
 ## Use it
 
-Version 0.2.0 is not on Maven Central yet. After its release, add this to the `pom.xml` of your project:
+Add this to the `pom.xml` of your project:
 
 ```xml
 <dependency>
