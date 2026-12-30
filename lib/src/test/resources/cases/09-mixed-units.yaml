@@ -1,0 +1,46 @@
+# Quantities in two or more units, and the pace of a runner. In the same format as 08-parsing.yaml.
+#
+# op parse_mixed:  the value is in the first unit of the text
+# op format_mixed: si is the value in the SI unit, units are from large to small. The last number is a whole one
+# op parse_pace:   the value is a speed, in the unit of expect
+# op format_pace:  si is a speed in m/s, units has the distance
+# errors:          NOT_MIXED, WRONG_ORDER, DECIMALS_TOO_EARLY, UNKNOWN_UNIT, NOT_A_PACE, NO_PACE
+
+- { id: mixed.parse.time, op: parse_mixed, input: "1 h 30 min", quantity: Duration, expect: { value: 1.5, unit: Duration.hour } }
+- { id: mixed.parse.no_spaces, op: parse_mixed, input: "1h30min", quantity: Duration, expect: { value: 1.5, unit: Duration.hour } }
+- { id: mixed.parse.names, op: parse_mixed, input: "1 hour 30 minutes", quantity: Duration, expect: { value: 1.5, unit: Duration.hour } }
+- { id: mixed.parse.decimals, op: parse_mixed, input: "2 min 30.6 s", quantity: Duration, expect: { value: 2.51, unit: Duration.minute } }
+- { id: mixed.parse.one_unit, op: parse_mixed, input: "2.5 h", quantity: Duration, expect: { value: 2.5, unit: Duration.hour } }
+- { id: mixed.parse.minus_for_all, op: parse_mixed, input: "-1 h 30 min", quantity: Duration, expect: { value: -1.5, unit: Duration.hour } }
+- { id: mixed.parse.feet, op: parse_mixed, input: "5 ft 6 in", quantity: Length, expect: { value: 5.5, unit: Length.foot } }
+- { id: mixed.parse.feet_signs, op: parse_mixed, input: "5' 6\"", quantity: Length, expect: { value: 5.5, unit: Length.foot } }
+- { id: mixed.parse.feet_real_signs, op: parse_mixed, input: "5′6″", quantity: Length, expect: { value: 5.5, unit: Length.foot } }
+- { id: mixed.parse.angle, op: parse_mixed, input: "52° 22′ 30″", quantity: Angle, expect: { value: 52.375, unit: Angle.degree } }
+- { id: mixed.parse.order, op: parse_mixed, input: "30 min 1 h", quantity: Duration, expect: { error: WRONG_ORDER } }
+- { id: mixed.parse.twice, op: parse_mixed, input: "1 h 1 h", quantity: Duration, expect: { error: WRONG_ORDER } }
+- { id: mixed.parse.decimals_first, op: parse_mixed, input: "1.5 h 30 min", quantity: Duration, expect: { error: DECIMALS_TOO_EARLY } }
+- { id: mixed.parse.unit_missing, op: parse_mixed, input: "1 h 30", quantity: Duration, expect: { error: NOT_MIXED } }
+- { id: mixed.parse.comma, op: parse_mixed, input: "1,5 h", quantity: Duration, expect: { error: NOT_MIXED } }
+- { id: mixed.parse.minus_inside, op: parse_mixed, input: "1 h -30 min", quantity: Duration, expect: { error: NOT_MIXED } }
+- { id: mixed.parse.empty, op: parse_mixed, input: "", quantity: Duration, expect: { error: NOT_MIXED } }
+- { id: mixed.parse.other_quantity, op: parse_mixed, input: "1 h 5 kg", quantity: Duration, expect: { error: UNKNOWN_UNIT } }
+
+- { id: mixed.format.time, op: format_mixed, si: 5400, quantity: Duration, units: [Duration.hour, Duration.minute], expect: { text: "1 h 30 min" } }
+- { id: mixed.format.round_up, op: format_mixed, si: 14399.9, quantity: Duration, units: [Duration.hour, Duration.minute, Duration.second], expect: { text: "4 h 0 min 0 s" } }
+- { id: mixed.format.no_zero_first, op: format_mixed, si: 2700, quantity: Duration, units: [Duration.hour, Duration.minute], expect: { text: "45 min" } }
+- { id: mixed.format.zero, op: format_mixed, si: 0, quantity: Duration, units: [Duration.hour, Duration.minute], expect: { text: "0 min" } }
+- { id: mixed.format.negative, op: format_mixed, si: -5400, quantity: Duration, units: [Duration.hour, Duration.minute], expect: { text: "-1 h 30 min" } }
+- { id: mixed.format.negative_zero, op: format_mixed, si: -1, quantity: Duration, units: [Duration.hour, Duration.minute], expect: { text: "0 min" } }
+- { id: mixed.format.feet, op: format_mixed, si: 1.8, quantity: Length, units: [Length.foot, Length.inch], expect: { text: "5 ft 11 in" } }
+- { id: mixed.format.feet_round_up, op: format_mixed, si: 1.8287, quantity: Length, units: [Length.foot, Length.inch], expect: { text: "6 ft 0 in" } }
+
+- { id: pace.parse.km, op: parse_pace, input: "5:00 min/km", expect: { value: 12, unit: Speed.kilometer_per_hour } }
+- { id: pace.parse.short, op: parse_pace, input: "4:00 /km", expect: { value: 15, unit: Speed.kilometer_per_hour } }
+- { id: pace.parse.mile, op: parse_pace, input: "10:00 min/mi", expect: { value: 9.656064, unit: Speed.kilometer_per_hour } }
+- { id: pace.parse.seconds, op: parse_pace, input: "5:75 min/km", expect: { error: NOT_A_PACE } }
+- { id: pace.parse.no_distance, op: parse_pace, input: "5:30", expect: { error: NOT_A_PACE } }
+- { id: pace.parse.zero, op: parse_pace, input: "0:00 min/km", expect: { error: NO_PACE } }
+- { id: pace.parse.other_quantity, op: parse_pace, input: "5:30 min/kg", expect: { error: UNKNOWN_UNIT } }
+- { id: pace.format.km, op: format_pace, si: 3, units: [Length.kilometer], expect: { text: "5:33 min/km" } }
+- { id: pace.format.round_up, op: format_pace, si: 3.3334, units: [Length.kilometer], expect: { text: "5:00 min/km" } }
+- { id: pace.format.mile, op: format_pace, si: 3, units: [Length.mile], expect: { text: "8:56 min/mi" } }
