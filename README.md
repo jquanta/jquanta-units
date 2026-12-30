@@ -83,7 +83,7 @@ Column "wind": "m/s" is not a unit of Length that JQuanta knows.
 
 ## Use it
 
-It is not on Maven Central yet. After the first release, add this to the `pom.xml` of your project:
+Add this to the `pom.xml` of your project:
 
 ```xml
 <dependency>
